@@ -1,0 +1,18 @@
+server:
+  port: 0
+
+spring:
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+  datasource:
+    url: jdbc:postgresql://localhost:5432/inventory_db
+    username: dbuser
+    password: 12345
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  sql:
+    init:
+      mode: always
