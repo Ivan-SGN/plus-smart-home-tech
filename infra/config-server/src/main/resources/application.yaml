@@ -11,6 +11,7 @@ spring:
             - file:./infra/config-repo/
             - file:./infra/config-repo/commerce/
             - file:./infra/config-repo/telemetry/{application}/
+            - file:./infra/config-repo/infra/{application}/
 
 server:
   port: 8888
