@@ -11,7 +11,7 @@ Java 21 · Spring Boot 3.3 · Spring Cloud Config · Netflix Eureka · Maven (mu
 ### Общая схема
 ![Схема приложения](https://pictures.s3.yandex.net/resources/4092_1725224105.png)
 
-### C4 - поток телеметрии и команд
+### C4
 ```mermaid
 C4Container
     title Smart Home Tech - диаграмма контейнеров

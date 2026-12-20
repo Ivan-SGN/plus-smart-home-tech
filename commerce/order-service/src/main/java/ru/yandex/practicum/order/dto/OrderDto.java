@@ -1,7 +1,7 @@
 package ru.yandex.practicum.order.dto;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 public record OrderDto(
@@ -18,7 +18,7 @@ public record OrderDto(
 
         String statusDetails,
 
-        LocalDateTime createdAt,
+        Instant createdAt,
 
         List<OrderItemDto> items
 ) {
