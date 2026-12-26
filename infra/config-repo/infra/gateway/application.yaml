@@ -31,3 +31,25 @@ spring:
 
 server:
   port: 8080
+
+app:
+  security:
+    allowed-origins: [http://localhost:8443]
+    users:
+      - username: ivan
+        password: '$2y$10$6TTT1VfUPbi5e/Vbfbe.oOELbhLrcG6bGDE4GubCNerQ1l7AKy4Ty'
+        roles: [USER]
+      - username: anna
+        password: '$2y$10$3/rk2BmmtyugHoEIbxGsr.6p1kM6iivnzOlk8YJKu9PmpjLTf8ODO'
+        roles: [USER, ADMIN]
+
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+    urls:
+      - name: product-service
+        url: /openapi/product-service/openapi.json
+      - name: inventory-service
+        url: /openapi/inventory-service/openapi.json
+      - name: order-service
+        url: /openapi/order-service/openapi.json
