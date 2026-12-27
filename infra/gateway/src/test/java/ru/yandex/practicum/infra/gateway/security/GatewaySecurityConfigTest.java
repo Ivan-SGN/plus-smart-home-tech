@@ -5,17 +5,30 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.cloud.gateway.config.GatewayProperties;
+import org.springframework.cloud.gateway.filter.FilterDefinition;
+import org.springframework.cloud.gateway.route.RouteDefinition;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.web.reactive.function.server.RequestPredicates.path;
 import static org.springframework.web.reactive.function.server.RouterFunctions.route;
 
@@ -27,10 +40,25 @@ import static org.springframework.web.reactive.function.server.RouterFunctions.r
 })
 @AutoConfigureWebTestClient
 @Import(GatewaySecurityConfigTest.Backend.class)
+@ContextConfiguration(initializers = GatewaySecurityConfigTest.LocalGatewayConfigInitializer.class)
 class GatewaySecurityConfigTest {
 
     @Autowired
     private WebTestClient client;
+
+    @Autowired
+    private GatewayProperties gatewayProperties;
+
+    @Test
+    void gatewayRoutesUseServiceDiscovery() {
+        assertThat(gatewayProperties.getRoutes())
+                .extracting(RouteDefinition::getUri)
+                .containsExactly(URI.create("lb://product-service"), URI.create("lb://product-service"),
+                        URI.create("lb://inventory-service"), URI.create("lb://order-service"));
+        assertThat(gatewayProperties.getRoutes().getFirst().getFilters())
+                .extracting(FilterDefinition::getName)
+                .containsExactly("Retry");
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/products", "/api/categories/1", "/api/inventory/1"})
@@ -121,6 +149,19 @@ class GatewaySecurityConfigTest {
                 .expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin)
                 .expectHeader().valueMatches(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, ".*POST.*")
                 .expectHeader().valueMatches(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "(?i).*authorization.*");
+    }
+
+    static class LocalGatewayConfigInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+
+        @Override
+        public void initialize(ConfigurableApplicationContext context) {
+            try {
+                new YamlPropertySourceLoader().load("gateway-local", new ClassPathResource("application.yaml"))
+                        .forEach(context.getEnvironment().getPropertySources()::addLast);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
     }
 
     @TestConfiguration
