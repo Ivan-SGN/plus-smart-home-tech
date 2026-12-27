@@ -2,6 +2,15 @@ server:
   port: 0
 
 spring:
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+      client:
+        config:
+          product-service:
+            connectTimeout: 1000
+            readTimeout: 2000
   jackson:
     deserialization:
       accept-float-as-int: false
@@ -16,3 +25,19 @@ spring:
   sql:
     init:
       mode: always
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 2
+        ignoreExceptions:
+          - 'feign.FeignException$NotFound'
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 3s

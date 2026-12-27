@@ -2,7 +2,7 @@
   "openapi": "3.0.1",
   "info": {
     "title": "Order Service API",
-    "description": "API оформления и просмотра заказов. На текущем этапе сервис сохраняет заказы автономно, без межсервисных вызовов.",
+    "description": "API оформления и просмотра заказов. При создании заказа сервис получает снимок названия и цены товаров из каталога.",
     "version": "1.0"
   },
   "tags": [
@@ -61,7 +61,7 @@
           "Заказы"
         ],
         "summary": "Создать заказ",
-        "description": "Создаёт заказ в локальной базе. На этом этапе order-service не обращается к product-service и inventory-service.",
+        "description": "Получает данные товаров из product-service, рассчитывает стоимость и сохраняет заказ в локальной базе.",
         "operationId": "createOrder",
         "requestBody": {
           "content": {
@@ -74,6 +74,16 @@
           "required": true
         },
         "responses": {
+          "503": {
+            "description": "Каталог товаров временно недоступен",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -278,9 +288,7 @@
       },
       "OrderItemRequest": {
         "required": [
-          "price",
           "productId",
-          "productName",
           "quantity"
         ],
         "type": "object",
@@ -293,7 +301,8 @@
           },
           "productName": {
             "type": "string",
-            "description": "Название товара на момент оформления заказа",
+            "description": "Необязательное поле для совместимости; название определяется каталогом",
+            "deprecated": true,
             "example": "SHT LED Smart Bulb W3"
           },
           "quantity": {
@@ -307,11 +316,12 @@
             "minimum": 0.01,
             "exclusiveMinimum": false,
             "type": "number",
-            "description": "Цена за единицу на момент оформления заказа",
+            "description": "Необязательное поле для совместимости; цена определяется каталогом",
+            "deprecated": true,
             "example": 1490.0
           }
         },
-        "description": "Позиция заказа со снимком данных товара"
+        "description": "Позиция заказа; цена и название заполняются по данным каталога"
       },
       "OrderDto": {
         "type": "object",
