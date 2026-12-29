@@ -12,6 +12,40 @@ spring:
       discovery:
         enabled: true
         serviceId: config-server
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 30s
+      routes:
+        - id: product-by-id
+          uri: lb://product-service
+          predicates:
+            - Method=GET
+            - 'Path=/api/products/{id:[0-9]+}'
+          filters:
+            - name: Retry
+              args:
+                retries: 1
+                methods: GET
+                statuses: NOT_FOUND
+        - id: catalog
+          uri: lb://product-service
+          predicates:
+            - Path=/api/products/**,/api/categories/**
+        - id: inventory
+          uri: lb://inventory-service
+          predicates:
+            - Path=/api/inventory/**
+        - id: orders
+          uri: lb://order-service
+          predicates:
+            - Path=/api/orders/**
+
+server:
+  port: 8080
 
 eureka:
   client:

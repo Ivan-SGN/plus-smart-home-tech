@@ -13,6 +13,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-config</artifactId>
         </dependency>
@@ -36,9 +40,55 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
+            <version>${springdoc-openapi-starter.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>../../commerce/product-service/src/main/openapi</directory>
+                <targetPath>static/openapi/product-service</targetPath>
+                <includes>
+                    <include>openapi.json</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>../../commerce/inventory-service/src/main/openapi</directory>
+                <targetPath>static/openapi/inventory-service</targetPath>
+                <includes>
+                    <include>openapi.json</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>../../commerce/order-service/src/main/openapi</directory>
+                <targetPath>static/openapi/order-service</targetPath>
+                <includes>
+                    <include>openapi.json</include>
+                </includes>
+            </resource>
+        </resources>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>../config-repo/infra/gateway</directory>
+                <targetPath>gateway-config</targetPath>
+                <filtering>false</filtering>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
