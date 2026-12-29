@@ -83,6 +83,10 @@ C4Container
 
 Сервис конфигурации (`infra/config-server`, порт `8888`). Читает общие настройки из `infra/config-repo/application.yml` и настройки конкретного сервиса из `infra/config-repo/telemetry/<сервис>/application.yaml`
 
+### Gateway
+
+Единая точка входа в API магазина (`infra/gateway`, порт `8080`). По пути запроса Gateway выбирает сервис каталога, склада или заказов. Встроенный Spring Cloud LoadBalancer распределяет запросы по очереди между экземплярами сервиса, зарегистрированными в Eureka
+
 ## Запуск
 
 ```bash

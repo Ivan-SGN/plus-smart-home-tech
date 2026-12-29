@@ -4,10 +4,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.yandex.practicum.order.client.ProductClient;
+import ru.yandex.practicum.order.client.ProductSnapshot;
 import ru.yandex.practicum.order.dto.CreateOrderRequest;
 import ru.yandex.practicum.order.dto.OrderDto;
+import ru.yandex.practicum.order.dto.OrderItemRequest;
 import ru.yandex.practicum.order.entity.Order;
 import ru.yandex.practicum.order.exception.NotFoundException;
+import ru.yandex.practicum.order.exception.ProductServiceUnavailableException;
 import ru.yandex.practicum.order.mapper.OrderMapper;
 import ru.yandex.practicum.order.repository.OrderRepository;
 
@@ -23,16 +27,28 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orders;
     private final OrderMapper mapper;
+    private final ProductClient products;
 
     @Override
     @Transactional
     public OrderDto create(CreateOrderRequest request) {
         log.info("Запрос на создание заказа: itemCount={}", request.items().size());
-        BigDecimal totalPrice = request.items().stream()
+        List<OrderItemRequest> items = request.items().stream().map(this::loadProductSnapshot).toList();
+        CreateOrderRequest enrichedRequest = new CreateOrderRequest(request.customerName(), request.customerEmail(), items);
+        BigDecimal totalPrice = items.stream()
                 .map(item -> item.price().multiply(BigDecimal.valueOf(item.quantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        Order order = orders.save(mapper.mapToOrder(request, totalPrice, Instant.now()));
+        Order order = orders.save(mapper.mapToOrder(enrichedRequest, totalPrice, Instant.now()));
         return mapper.mapToOrderDto(order);
+    }
+
+    private OrderItemRequest loadProductSnapshot(OrderItemRequest item) {
+        ProductSnapshot product = products.getProduct(item.productId());
+        if (product == null || product.name() == null || product.name().isBlank()
+                || product.price() == null || product.price().compareTo(new BigDecimal("0.01")) < 0) {
+            throw new ProductServiceUnavailableException("Каталог товаров вернул некорректные данные", null);
+        }
+        return new OrderItemRequest(item.productId(), product.name(), item.quantity(), product.price());
     }
 
     @Override
